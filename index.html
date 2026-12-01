@@ -21,13 +21,13 @@ LAYOUT: schmale Spalte, Reiter oben, Rückgängig unten fixiert
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-.wrap{max-width:640px;margin:0 auto;padding:12px 12px 90px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.wrap{max-width:640px;margin:0 auto;padding:10px 12px calc(56px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
 h1{font-size:21px;line-height:1.1;margin:0;font-weight:800}
 .status{font-size:13px;color:var(--mute)}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:6px}
-.tabs button{min-height:44px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:600;color:var(--mute);cursor:pointer}
-.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:4px max(8px,calc((100vw - 640px)/2)) calc(4px + env(safe-area-inset-bottom))}
+.tabs button{min-height:36px;font-size:15px;border:0;border-radius:8px;background:transparent;font:inherit;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 button,input{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible{outline:3px solid var(--pp);outline-offset:2px}
 .btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
@@ -67,9 +67,6 @@ th,td{padding:10px 12px;border-top:1px solid var(--line);text-align:right;white-
 th{font-size:13px;color:var(--mute);font-weight:600;border-top:0}
 th:first-child,td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere}
 tfoot td{font-weight:800;border-top:2px solid var(--ink)}
-.undo{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
-.undo .in{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between}
-.undo span{font-size:14px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .modal{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .modal.open{display:flex}
 .box{background:var(--card);border-radius:16px;padding:20px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
@@ -88,10 +85,6 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
 <body>
 <div class="wrap">
   <header><h1>Verkaufszähler</h1><span class="status" id="status"></span></header>
-  <nav class="tabs" role="tablist">
-    <button role="tab" id="tErf" aria-selected="true" type="button">Erfassen</button>
-    <button role="tab" id="tErg" aria-selected="false" type="button">Ergebnis</button>
-  </nav>
 
   <section id="pErf">
     <div class="head" id="head"><span></span><span class="hb">Bar</span><span class="hp">PayPal</span></div>
@@ -118,8 +111,11 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
   </section>
 </div>
 
-<div class="undo" id="undoBar"><div class="in"><span id="last">Noch keine Buchung</span><button class="btn" id="undoBtn" type="button" disabled>↶ Rückgängig</button></div></div>
 
+<nav class="tabs" role="tablist">
+    <button role="tab" id="tErf" aria-selected="true" type="button">Erfassen</button>
+    <button role="tab" id="tErg" aria-selected="false" type="button">Ergebnis</button>
+  </nav>
 <div class="modal" id="mReset" role="dialog" aria-modal="true" aria-labelledby="rT">
   <div class="box"><h2 id="rT">Alle Zähler auf 0 setzen?</h2><p>Die Artikel bleiben erhalten. Tipp: vorher exportieren.</p>
   <div class="acts"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn danger" id="resetOk" type="button">Zurücksetzen</button></div></div>
@@ -176,7 +172,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 function setTab(t){
   tab=t;try{localStorage.setItem(KEY+'-tab',t)}catch(e){}
   $('tErf').setAttribute('aria-selected',t==='erf');$('tErg').setAttribute('aria-selected',t==='erg');
-  $('pErf').hidden=t!=='erf';$('pErg').hidden=t!=='erg';$('undoBar').hidden=t!=='erf';
+  $('pErf').hidden=t!=='erf';$('pErg').hidden=t!=='erg';
   render();
 }
 function render(){
@@ -204,10 +200,6 @@ function render(){
   let b=0,p=0;for(const i of I){b+=i.bar;p+=i.pp}
   $('kBar').textContent=$('fBar').textContent=b;$('kPp').textContent=$('fPp').textContent=p;$('kAll').textContent=$('fAll').textContent=b+p;
   $('res').innerHTML=I.length?I.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.bar}</td><td>${i.pp}</td><td><b>${i.bar+i.pp}</b></td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--mute)">Noch keine Artikel</td></tr>';
-  const L=S.log[S.log.length-1];
-  $('undoBtn').disabled=!L;
-  if(L){const it=I.find(x=>x.id===L.id);$('last').textContent=`Zuletzt: ${it?it.name:'Artikel'} ${L.d>0?'+1':'−1'} ${L.k==='bar'?'Bar':'PayPal'}`}
-  else $('last').textContent='Noch keine Buchung';
   setStatus();
 }
 function change(id,k,d,log=true){
@@ -239,7 +231,6 @@ $('list').addEventListener('submit',e=>{
   S.sample=false;save();render();$('nName').focus();
 });
 $('editBtn').addEventListener('click',()=>{editing=!editing;render()});
-$('undoBtn').addEventListener('click',()=>{const L=S.log.pop();if(L)change(L.id,L.k,-L.d,false);else render()});
 
 const open=id=>$(id).classList.add('open');
 const close=()=>document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
@@ -390,7 +381,6 @@ $('importOk').addEventListener('click',()=>{
     if(ex){if(r.counts){ex.bar=r.bar;ex.pp=r.pp}}else S.items.push(mk(r,i));
   });
   S.sample=false;save();close();render();
-  $('last').textContent=`${rows.length} Artikel importiert`;
 });
 
 setTab(tab);
