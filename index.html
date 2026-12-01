@@ -25,7 +25,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,syste
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
 h1{font-size:21px;line-height:1.1;margin:0;font-weight:800}
 .status{font-size:13px;color:var(--mute)}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--card);border-top:1px solid var(--line);padding:4px max(8px,calc((100vw - 640px)/2)) calc(4px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-top:1px solid var(--line);padding:4px max(8px,calc((100vw - 640px)/2)) calc(4px + env(safe-area-inset-bottom))}
 .tabs button{min-height:36px;font-size:15px;border:0;border-radius:8px;background:transparent;font:inherit;font-weight:600;color:var(--mute);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 button,input{font:inherit;color:inherit}
@@ -51,6 +51,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pp);outline-off
 .minus:active:not(:disabled){transform:scale(.95)}
 .erow{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 44px;gap:6px;align-items:center;padding:8px;border-top:1px solid var(--line)}
 .erow:first-child{border-top:0}
+.sec{font-size:15px;margin:14px 2px 8px;font-weight:800}.sec:first-child{margin-top:6px}
+.ehead{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 44px;gap:6px;padding:0 8px 6px;font-size:13px;font-weight:600;color:var(--mute)}
+.ehead .hb{color:var(--bar);text-align:center}.ehead .hp{color:var(--pp);text-align:center}
 .erow input,.addf input{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);font-size:16px;width:100%}
 .erow input[type=number]{text-align:center;padding:0 4px}
 .x{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--warn);font-size:22px;cursor:pointer}
@@ -78,7 +81,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
 .modes{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}.modes label{display:flex;gap:6px;align-items:center;min-height:44px}
 .msg{font-size:14px;margin:0 0 8px}.msg.err{color:var(--warn)}
 .prev{font-size:14px;color:var(--mute);margin:0 0 10px;max-height:120px;overflow:auto}
-@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 96px 96px}.row,.head{padding-left:10px}.minus{width:28px}.head span{padding-left:32px}.erow{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
+@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 96px 96px}.row,.head{padding-left:10px}.minus{width:28px}.head span{padding-left:32px}.erow,.ehead{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
 @media(prefers-reduced-motion:reduce){.tap{transition:none}}
 </style>
 </head>
@@ -89,11 +92,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
   <section id="pErf">
     <div class="head" id="head"><span></span><span class="hb">Bar</span><span class="hp">PayPal</span></div>
     <div class="list" id="list"></div>
-    <div class="actions">
-      <button class="btn" id="editBtn" type="button">Artikel bearbeiten</button>
-      <button class="btn" id="importBtn" type="button">Import</button>
-    </div>
-    <p class="note" id="note">Die Artikel sind Beispiele – über „Artikel bearbeiten“ oder „Import“ legst du deine eigenen an.</p>
+    <p class="note" id="note">Die Artikel sind Beispiele – unter „Optionen“ legst du deine eigenen an oder importierst sie.</p>
   </section>
 
   <section id="pErg" hidden>
@@ -109,12 +108,22 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
       <button class="btn" id="resetBtn" type="button">Zähler zurücksetzen</button>
     </div>
   </section>
+
+  <section id="pOpt" hidden>
+    <h2 class="sec">Artikel</h2>
+    <div class="ehead"><span>Name</span><span class="hb">Bar</span><span class="hp">PayPal</span><span></span></div>
+    <div class="list" id="elist"></div>
+    <h2 class="sec">Import</h2>
+    <p class="note" style="margin:0 2px 10px">Artikel aus einer Excel- oder CSV-Datei übernehmen.</p>
+    <button class="btn" id="importBtn" type="button">Import öffnen</button>
+  </section>
 </div>
 
 
 <nav class="tabs" role="tablist">
     <button role="tab" id="tErf" aria-selected="true" type="button">Erfassen</button>
     <button role="tab" id="tErg" aria-selected="false" type="button">Ergebnis</button>
+    <button role="tab" id="tOpt" aria-selected="false" type="button">Optionen</button>
   </nav>
 <div class="modal" id="mReset" role="dialog" aria-modal="true" aria-labelledby="rT">
   <div class="box"><h2 id="rT">Alle Zähler auf 0 setzen?</h2><p>Die Artikel bleiben erhalten. Tipp: vorher exportieren.</p>
@@ -147,8 +156,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let S;
 try{S=JSON.parse($('state').textContent)}catch(e){S={items:[],log:[],updated:0}}
 try{const l=JSON.parse(localStorage.getItem(KEY));if(l&&l.updated>S.updated)S=l}catch(e){}
-let editing=false,art=null,timer=null,lastSync=S.updated,tab='erf';
-try{if(localStorage.getItem(KEY+'-tab')==='erg')tab='erg'}catch(e){}
+let art=null,timer=null,lastSync=S.updated,tab='erf';
+try{const t=localStorage.getItem(KEY+'-tab');if(t==='erg'||t==='opt')tab=t}catch(e){}
 
 /* ---------- Speichern ---------- */
 function setStatus(){$('status').textContent=art?(S.updated>lastSync?'speichert …':'gespeichert'):'gespeichert im Browser'}
@@ -171,36 +180,32 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* ---------- Anzeige ---------- */
 function setTab(t){
   tab=t;try{localStorage.setItem(KEY+'-tab',t)}catch(e){}
-  $('tErf').setAttribute('aria-selected',t==='erf');$('tErg').setAttribute('aria-selected',t==='erg');
-  $('pErf').hidden=t!=='erf';$('pErg').hidden=t!=='erg';
-  render();
+  for(const [k,b,sec] of [['erf','tErf','pErf'],['erg','tErg','pErg'],['opt','tOpt','pOpt']]){$(b).setAttribute('aria-selected',t===k);$(sec).hidden=t!==k}
+  if(t==='opt')renderEdit();
+  render();window.scrollTo(0,0);
 }
 function render(){
   const I=S.items;
   $('note').hidden=!S.sample;
-  $('editBtn').classList.toggle('on',editing);$('editBtn').textContent=editing?'Fertig':'Artikel bearbeiten';
-  $('head').hidden=editing||!I.length;
-  let h;
-  if(editing){
-    h=I.map(i=>`<div class="erow">
-      <input aria-label="Name" data-f="name" data-id="${esc(i.id)}" value="${esc(i.name)}">
-      <input type="number" min="0" inputmode="numeric" aria-label="Bar-Anzahl" title="Bar" data-f="bar" data-id="${esc(i.id)}" value="${i.bar}">
-      <input type="number" min="0" inputmode="numeric" aria-label="PayPal-Anzahl" title="PayPal" data-f="pp" data-id="${esc(i.id)}" value="${i.pp}">
-      <button class="x" type="button" data-del="${esc(i.id)}" aria-label="${esc(i.name)} löschen">×</button></div>`).join('')
-      +`<form class="addf" id="addForm"><input id="nName" aria-label="Neuer Artikel" placeholder="Neuer Artikel" required><button class="btn on" type="submit">Hinzufügen</button></form>`;
-  }else{
-    h=I.length?I.map(i=>`<div class="row"><b>${esc(i.name)}</b>
+  $('head').hidden=!I.length;
+  $('list').innerHTML=I.length?I.map(i=>`<div class="row"><b>${esc(i.name)}</b>
       <div class="grp"><button class="minus" type="button" data-sub="${esc(i.id)}" data-k="bar" ${i.bar?'':'disabled'} aria-label="${esc(i.name)} bar minus 1">−</button>
       <button class="tap b" type="button" data-add="${esc(i.id)}" data-k="bar" aria-label="${esc(i.name)} bar plus 1"><strong>${i.bar}</strong></button></div>
       <div class="grp"><button class="minus" type="button" data-sub="${esc(i.id)}" data-k="pp" ${i.pp?'':'disabled'} aria-label="${esc(i.name)} PayPal minus 1">−</button>
       <button class="tap p" type="button" data-add="${esc(i.id)}" data-k="pp" aria-label="${esc(i.name)} PayPal plus 1"><strong>${i.pp}</strong></button></div></div>`).join('')
-      :'<div class="empty">Noch keine Artikel – über „Artikel bearbeiten“ oder „Import“ anlegen.</div>';
-  }
-  $('list').innerHTML=h;
+      :'<div class="empty">Noch keine Artikel – unter „Optionen“ anlegen oder importieren.</div>';
   let b=0,p=0;for(const i of I){b+=i.bar;p+=i.pp}
   $('kBar').textContent=$('fBar').textContent=b;$('kPp').textContent=$('fPp').textContent=p;$('kAll').textContent=$('fAll').textContent=b+p;
   $('res').innerHTML=I.length?I.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.bar}</td><td>${i.pp}</td><td><b>${i.bar+i.pp}</b></td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--mute)">Noch keine Artikel</td></tr>';
   setStatus();
+}
+function renderEdit(){
+  $('elist').innerHTML=S.items.map(i=>`<div class="erow">
+      <input aria-label="Name" data-f="name" data-id="${esc(i.id)}" value="${esc(i.name)}">
+      <input type="number" min="0" inputmode="numeric" aria-label="Bar-Anzahl" data-f="bar" data-id="${esc(i.id)}" value="${i.bar}">
+      <input type="number" min="0" inputmode="numeric" aria-label="PayPal-Anzahl" data-f="pp" data-id="${esc(i.id)}" value="${i.pp}">
+      <button class="x" type="button" data-del="${esc(i.id)}" aria-label="${esc(i.name)} löschen">×</button></div>`).join('')
+    +`<form class="addf" id="addForm"><input id="nName" aria-label="Neuer Artikel" placeholder="Neuer Artikel" required><button class="btn on" type="submit">Hinzufügen</button></form>`;
 }
 function change(id,k,d,log=true){
   const it=S.items.find(x=>x.id===id);if(!it||it[k]+d<0)return;
@@ -212,25 +217,28 @@ function change(id,k,d,log=true){
 /* ---------- Bedienung ---------- */
 $('tErf').addEventListener('click',()=>setTab('erf'));
 $('tErg').addEventListener('click',()=>setTab('erg'));
+$('tOpt').addEventListener('click',()=>setTab('opt'));
 $('list').addEventListener('click',e=>{
-  const a=e.target.closest('[data-add]'),m=e.target.closest('[data-sub]'),d=e.target.closest('[data-del]');
+  const a=e.target.closest('[data-add]'),m=e.target.closest('[data-sub]');
   if(a){change(a.dataset.add,a.dataset.k,1);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}
   else if(m)change(m.dataset.sub,m.dataset.k,-1);
-  else if(d){S.items=S.items.filter(x=>x.id!==d.dataset.del);S.log=S.log.filter(x=>x.id!==d.dataset.del);S.sample=false;save();render()}
 });
-$('list').addEventListener('change',e=>{
+$('elist').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]');
+  if(d){S.items=S.items.filter(x=>x.id!==d.dataset.del);S.log=S.log.filter(x=>x.id!==d.dataset.del);S.sample=false;save();renderEdit();render()}
+});
+$('elist').addEventListener('change',e=>{
   const f=e.target.dataset.f;if(!f)return;
   const it=S.items.find(x=>x.id===e.target.dataset.id);if(!it)return;
   if(f==='name')it.name=e.target.value.trim()||it.name;
   else{const n=Math.max(0,Math.round(+e.target.value||0));it[f]=n;e.target.value=n;S.log=S.log.filter(x=>x.id!==it.id)}
-  S.sample=false;save();
+  S.sample=false;save();render();
 });
-$('list').addEventListener('submit',e=>{
+$('elist').addEventListener('submit',e=>{
   e.preventDefault();const n=$('nName').value.trim();if(!n)return;
   S.items.push({id:'i'+Date.now().toString(36),name:n,bar:0,pp:0});
-  S.sample=false;save();render();$('nName').focus();
+  S.sample=false;save();renderEdit();render();$('nName').focus();
 });
-$('editBtn').addEventListener('click',()=>{editing=!editing;render()});
 
 const open=id=>$(id).classList.add('open');
 const close=()=>document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));
@@ -380,7 +388,7 @@ $('importOk').addEventListener('click',()=>{
     const ex=S.items.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
     if(ex){if(r.counts){ex.bar=r.bar;ex.pp=r.pp}}else S.items.push(mk(r,i));
   });
-  S.sample=false;save();close();render();
+  S.sample=false;save();close();renderEdit();render();
 });
 
 setTab(tab);
