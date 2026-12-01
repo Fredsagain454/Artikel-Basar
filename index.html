@@ -21,11 +21,11 @@ LAYOUT: schmale Spalte, Reiter oben, Rückgängig unten fixiert
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
-.wrap{max-width:640px;margin:0 auto;padding:16px 14px 100px}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-h1{font-size:24px;line-height:1.1;margin:0;font-weight:800}
+.wrap{max-width:640px;margin:0 auto;padding:12px 12px 90px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+h1{font-size:21px;line-height:1.1;margin:0;font-weight:800}
 .status{font-size:13px;color:var(--mute)}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:6px}
 .tabs button{min-height:44px;border:0;border-radius:9px;background:transparent;font:inherit;font-weight:600;color:var(--mute);cursor:pointer}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
 button,input{font:inherit;color:inherit}
@@ -34,18 +34,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pp);outline-off
 .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.danger{background:var(--warn);border-color:var(--warn);color:#fff}
 .list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 128px 128px;gap:8px;align-items:center;padding:8px 8px 8px 14px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:6px;align-items:center;padding:4px 6px 4px 12px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.row b{font-size:17px;font-weight:600;overflow-wrap:anywhere}
-.tap{min-height:58px;border:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;transition:transform .08s}
+.row b{font-size:16px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.tap{min-height:44px;border:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;transition:transform .08s}
 .tap:active{transform:scale(.95)}
 .tap small{font-size:12px;font-weight:600}
-.tap strong{font-size:24px;font-weight:800}
+.tap strong{font-size:20px;font-weight:800}
 .tap.b{background:var(--barbg);color:var(--bar)}.tap.p{background:var(--ppbg);color:var(--pp)}
-.head{display:grid;grid-template-columns:minmax(0,1fr) 128px 128px;gap:8px;padding:0 8px 6px 14px;font-size:13px;color:var(--mute)}
-.head span{text-align:center;padding-left:38px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:6px;padding:8px 6px 6px 12px;font-size:13px;font-weight:600;position:sticky;top:0;z-index:2;background:var(--bg)}
+.head .hb{color:var(--bar)}.head .hp{color:var(--pp)}
+.head span{text-align:center;padding-left:34px}
 .grp{display:flex;gap:4px}.grp .tap{flex:1}
-.minus{width:34px;flex:none;min-height:58px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--mute);font-size:22px;line-height:1;cursor:pointer}
+.minus{width:30px;flex:none;min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--mute);font-size:20px;line-height:1;cursor:pointer}
 .minus:disabled{opacity:.35;cursor:default}
 .minus:active:not(:disabled){transform:scale(.95)}
 .erow{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 44px;gap:6px;align-items:center;padding:8px;border-top:1px solid var(--line)}
@@ -80,7 +81,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
 .modes{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}.modes label{display:flex;gap:6px;align-items:center;min-height:44px}
 .msg{font-size:14px;margin:0 0 8px}.msg.err{color:var(--warn)}
 .prev{font-size:14px;color:var(--mute);margin:0 0 10px;max-height:120px;overflow:auto}
-@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 112px 112px}.row{gap:6px;padding-left:10px}.minus{width:30px}.head span{padding-left:34px}.erow{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
+@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 96px 96px}.row,.head{padding-left:10px}.minus{width:28px}.head span{padding-left:32px}.erow{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
 @media(prefers-reduced-motion:reduce){.tap{transition:none}}
 </style>
 </head>
@@ -93,7 +94,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
   </nav>
 
   <section id="pErf">
-    <div class="head" id="head"><span></span><span>Bar</span><span>PayPal</span></div>
+    <div class="head" id="head"><span></span><span class="hb">Bar</span><span class="hp">PayPal</span></div>
     <div class="list" id="list"></div>
     <div class="actions">
       <button class="btn" id="editBtn" type="button">Artikel bearbeiten</button>
@@ -192,9 +193,9 @@ function render(){
   }else{
     h=I.length?I.map(i=>`<div class="row"><b>${esc(i.name)}</b>
       <div class="grp"><button class="minus" type="button" data-sub="${esc(i.id)}" data-k="bar" ${i.bar?'':'disabled'} aria-label="${esc(i.name)} bar minus 1">−</button>
-      <button class="tap b" type="button" data-add="${esc(i.id)}" data-k="bar" aria-label="${esc(i.name)} bar plus 1"><small>Bar</small><strong>${i.bar}</strong></button></div>
+      <button class="tap b" type="button" data-add="${esc(i.id)}" data-k="bar" aria-label="${esc(i.name)} bar plus 1"><strong>${i.bar}</strong></button></div>
       <div class="grp"><button class="minus" type="button" data-sub="${esc(i.id)}" data-k="pp" ${i.pp?'':'disabled'} aria-label="${esc(i.name)} PayPal minus 1">−</button>
-      <button class="tap p" type="button" data-add="${esc(i.id)}" data-k="pp" aria-label="${esc(i.name)} PayPal plus 1"><small>PayPal</small><strong>${i.pp}</strong></button></div></div>`).join('')
+      <button class="tap p" type="button" data-add="${esc(i.id)}" data-k="pp" aria-label="${esc(i.name)} PayPal plus 1"><strong>${i.pp}</strong></button></div></div>`).join('')
       :'<div class="empty">Noch keine Artikel – über „Artikel bearbeiten“ oder „Import“ anlegen.</div>';
   }
   $('list').innerHTML=h;
