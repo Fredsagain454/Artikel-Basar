@@ -3,6 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="1.5.0">
+<meta name="theme-color" content="#16181c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Verkaufszähler">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Verkaufszähler</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
@@ -20,6 +26,14 @@ LAYOUT: schmale Spalte, Reiter oben, Rückgängig unten fixiert
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+#updBar{position:sticky;top:0;z-index:6;background:#d9620b;color:#fff;display:flex;align-items:center;gap:10px;padding:8px 14px;font-size:14px;font-weight:600}
+#updBar span{flex:1}#updBar button{background:#fff;color:#d9620b;border:0;border-radius:8px;font-weight:700;min-height:36px;padding:0 12px;cursor:pointer}
+.ver{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.ver span{flex:1}
+details.vl{margin-top:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+details.vl summary{cursor:pointer;font-weight:600;min-height:28px}
+.vlog h3{font-size:15px;margin:10px 0 2px}.vlog ul{margin:0 0 6px;padding-left:18px;font-size:14px}.vlog .d{color:var(--mute);font-size:12px;font-weight:400}
+.toast{position:fixed;left:50%;bottom:calc(60px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:10;max-width:90vw}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .wrap{max-width:640px;margin:0 auto;padding:10px 12px calc(56px + env(safe-area-inset-bottom))}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
@@ -86,6 +100,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
 </style>
 </head>
 <body>
+<div id="updBar" hidden><span id="updText"></span><button id="updBtn" type="button">Aktualisieren</button></div>
 <div class="wrap">
   <header><h1>Verkaufszähler</h1><span class="status" id="status"></span></header>
 
@@ -116,6 +131,9 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
     <h2 class="sec">Import</h2>
     <p class="note" style="margin:0 2px 10px">Artikel aus einer Excel- oder CSV-Datei übernehmen.</p>
     <button class="btn" id="importBtn" type="button">Import öffnen</button>
+    <h2 class="sec">Über die App</h2>
+    <div class="ver"><span>Version <b id="verNow"></b></span><button class="btn" id="verCheck" type="button">Nach Updates suchen</button></div>
+    <details class="vl"><summary>Was ist neu?</summary><div class="vlog" id="vlog"></div></details>
   </section>
 </div>
 
@@ -133,6 +151,11 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
   <div class="box"><h2 id="dT">Artikel löschen?</h2><p id="dP"></p>
   <div class="acts"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn danger" id="delOk" type="button">Löschen</button></div></div>
 </div>
+<div class="modal" id="mNew" role="dialog" aria-modal="true" aria-labelledby="nT">
+  <div class="box"><h2 id="nT"></h2><ul id="nList" style="margin:0 0 16px;padding-left:20px"></ul>
+  <div class="acts"><button class="btn on" type="button" data-close>Alles klar</button></div></div>
+</div>
+<div class="toast" id="toast" hidden></div>
 <div class="modal" id="mExport" role="dialog" aria-modal="true" aria-labelledby="eT">
   <div class="box"><h2 id="eT">Export</h2><p>Als PDF zum Ausdrucken oder Weiterschicken, als CSV für Excel (mit Semikolon).</p>
   <div class="acts" style="justify-content:flex-start;margin-bottom:12px"><button class="btn on" id="pdfBtn" type="button">PDF herunterladen</button><button class="btn" id="dlBtn" type="button">CSV herunterladen</button></div>
@@ -406,7 +429,59 @@ $('importOk').addEventListener('click',()=>{
   S.sample=false;save();close();renderEdit();render();
 });
 
-setTab(tab);setStatus();
+/* ---------- Version & Updates ---------- */
+const APP_VERSION=document.querySelector('meta[name="app-version"]').content;
+const CHANGELOG=[
+ ["1.5.0","01.12.2026",["Versionsnummern, „Was ist neu?“ und Hinweis bei neuen Updates","Als App auf dem Home-Bildschirm installierbar, funktioniert offline"]],
+ ["1.4.1","01.12.2026",["Artikel mit Verkäufen werden erst nach Rückfrage gelöscht","Leerer Name stellt den alten Namen wieder her"]],
+ ["1.4.0","01.12.2026",["Neuer Reiter Optionen: Artikel bearbeiten und Import"]],
+ ["1.3.1","01.12.2026",["Umschalter Erfassen/Ergebnis unten, mehr Platz für Artikel"]],
+ ["1.3.0","01.12.2026",["Export als PDF"]],
+ ["1.2.2","01.12.2026",["Kompaktere Zeilen für 20–25 Artikel"]],
+ ["1.2.1","01.12.2026",["Minustasten zum Korrigieren"]],
+ ["1.2.0","01.12.2026",["Schlankeres Design mit Reitern Erfassen und Ergebnis","Preise entfernt"]],
+ ["1.1.0","01.12.2026",["Artikel aus Excel, CSV oder kopierten Zellen importieren"]],
+ ["1.0.0","01.12.2026",["Erste Version: Verkäufe pro Artikel nach Bar und PayPal zählen, Summen, CSV-Export"]]
+];
+const vparts=v=>{const m=String(v||'').match(/^(\d+)\.(\d+)(?:\.(\d+))?$/);return m?[+m[1],+m[2],+(m[3]||0)]:[0,0,0]};
+const vnewer=(a,b)=>{const x=vparts(a),y=vparts(b);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]}return false};
+let tt=null;
+const toast=t=>{const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2500)};
+const online=()=>/^https?:$/.test(location.protocol)&&!window.claude;
+function renderVersion(){
+  $('verNow').textContent=APP_VERSION;
+  $('vlog').innerHTML=CHANGELOG.map(([v,d,items])=>`<h3>${esc(v)} <span class="d">${esc(d)}</span></h3><ul>${items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`).join('');
+}
+async function checkUpdate(manual){
+  if(!online()){if(manual)toast(window.claude?'Diese Fassung ist immer aktuell':'Update-Prüfung nur online möglich');return}
+  try{
+    const t=await (await fetch('index.html?v='+Date.now(),{cache:'no-store'})).text();
+    const m=t.match(/<meta name="app-version" content="([^"]+)"/),rv=m?m[1]:null;
+    if(rv&&vnewer(rv,APP_VERSION)){$('updText').textContent=`Version ${rv} ist verfügbar`;$('updBar').hidden=false}
+    else if(manual)toast(`Du hast die neueste Version (${APP_VERSION})`);
+  }catch(e){if(manual)toast('Keine Verbindung – später nochmal versuchen')}
+}
+$('updBtn').addEventListener('click',async()=>{
+  $('updBtn').textContent='Lädt …';
+  try{
+    if(navigator.serviceWorker){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update().catch(()=>{})))}
+    if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
+  }catch(e){}
+  location.reload();
+});
+$('verCheck').addEventListener('click',()=>checkUpdate(true));
+function showWhatsNew(){
+  let seen=null;try{seen=localStorage.getItem(KEY+'-version');localStorage.setItem(KEY+'-version',APP_VERSION)}catch(e){return}
+  if(!seen||!vnewer(APP_VERSION,seen))return;
+  const items=CHANGELOG.filter(([v])=>vnewer(v,seen)).flatMap(([,,i])=>i).slice(0,6);
+  $('nT').textContent=`Neu in Version ${APP_VERSION}`;
+  $('nList').innerHTML=items.map(i=>`<li>${esc(i)}</li>`).join('');
+  setTimeout(()=>open('mNew'),600);
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});
+
+setTab(tab);setStatus();renderVersion();showWhatsNew();setTimeout(()=>checkUpdate(false),1500);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(window.claude&&claude.use){
   claude.use('artifact').then(a=>{art=a;setStatus();if(art&&S.updated>lastSync)timer=setTimeout(sync,4000)}).catch(()=>{});
   claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
