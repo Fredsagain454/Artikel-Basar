@@ -9,7 +9,7 @@ Schlanke Web-App zum Zählen verkaufter Artikel, getrennt nach **Bar** und **Pay
 
 ## Import (Reiter Optionen)
 - Excel (.xlsx/.xls), CSV oder aus Excel kopierte Zellen.
-  Vorlage: [`artikel-vorlage.xlsx`](artikel-vorlage.xlsx) – eine Spalte **Artikel** (ohne Überschrift wird Spalte A genommen).
+  Liste des Weihnachtsbasars: [`artikel-vorlage.xlsx`](artikel-vorlage.xlsx) – eine Spalte **Artikel** (ohne Überschrift wird Spalte A genommen).
   Ein früherer Export mit den Spalten Bar/PayPal übernimmt auch die Zählerstände.
   Für den Excel-Import (SheetJS) und den PDF-Export (jsPDF) werden beim ersten Gebrauch Bibliotheken von cdnjs geladen (Internet nötig).
 
@@ -37,6 +37,7 @@ Bei einer neuen Version anpassen: `<meta name="app-version">` und `CHANGELOG` in
 
 | Version | Neu |
 |---|---|
+| 1.6.1 | Artikelliste des Weihnachtsbasars fest eingetragen |
 | 1.6.0 | Stauder-Logo in der App, im PDF und als App-Icon |
 | 1.5.0 | Versionsnummern, „Was ist neu?“, Update-Hinweis, als App installierbar (offline) |
 | 1.4.1 | Löschen mit Rückfrage, leerer Name stellt alten Namen wieder her |

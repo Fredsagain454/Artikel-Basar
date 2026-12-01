@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="1.6.0">
+<meta name="app-version" content="1.6.1">
 <meta name="theme-color" content="#00471c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Verkaufszähler">
@@ -54,7 +54,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pp);outline-off
 .list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .row{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:6px;align-items:center;padding:4px 6px 4px 12px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.row b{font-size:16px;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.row b{font-size:15px;line-height:1.2;font-weight:600;overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .tap{min-height:44px;border:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;transition:transform .08s}
 .tap:active{transform:scale(.95)}
 .tap small{font-size:12px;font-weight:600}
@@ -72,7 +72,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pp);outline-off
 .sec{font-size:15px;margin:14px 2px 8px;font-weight:800}.sec:first-child{margin-top:6px}
 .ehead{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 44px;gap:6px;padding:0 8px 6px;font-size:13px;font-weight:600;color:var(--mute)}
 .ehead .hb{color:var(--bar);text-align:center}.ehead .hp{color:var(--pp);text-align:center}
-.erow input,.addf input{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);font-size:16px;width:100%}
+.erow input,.addf input{text-overflow:ellipsis;min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);font-size:16px;width:100%}
 .erow input[type=number]{text-align:center;padding:0 4px}
 .x{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--warn);font-size:22px;cursor:pointer}
 .addf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 8px;border-top:1px solid var(--line)}
@@ -99,7 +99,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
 .modes{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}.modes label{display:flex;gap:6px;align-items:center;min-height:44px}
 .msg{font-size:14px;margin:0 0 8px}.msg.err{color:var(--warn)}
 .prev{font-size:14px;color:var(--mute);margin:0 0 10px;max-height:120px;overflow:auto}
-@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 96px 96px}.row,.head{padding-left:10px}.minus{width:28px}.head span{padding-left:32px}.erow,.ehead{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
+@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 88px 88px;gap:5px}.row,.head{padding-left:10px}.minus{width:26px}.head span{padding-left:30px}.tap strong{font-size:19px}.erow,.ehead{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
 @media(prefers-reduced-motion:reduce){.tap{transition:none}}
 </style>
 </head>
@@ -177,7 +177,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
   <div class="modes"><label><input type="radio" name="mode" value="add" checked> Hinzufügen</label><label><input type="radio" name="mode" value="replace"> Alle ersetzen (bisherige Zähler werden gelöscht)</label></div>
   <div class="acts"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn on" id="importOk" type="button" disabled>Importieren</button></div></div>
 </div>
-<script id="state" type="application/json">{"items":[{"id":"a1","name":"Kaffee","bar":0,"pp":0},{"id":"a2","name":"Kuchen","bar":0,"pp":0},{"id":"a3","name":"Getränk","bar":0,"pp":0}],"updated":0,"sample":true}</script>
+<script id="state" type="application/json">{"items":[{"id":"w01","name":"Wichtelgeschenk","bar":0,"pp":0},{"id":"w02","name":"Weihnachtskörbchen (groß)","bar":0,"pp":0},{"id":"w03","name":"Weihnachtsbox klein","bar":0,"pp":0},{"id":"w04","name":"Weihnachtsbox groß","bar":0,"pp":0},{"id":"w05","name":"Weihnachtsstrumpf","bar":0,"pp":0},{"id":"w06","name":"Weihnachtsstrumpf mit Stauder","bar":0,"pp":0},{"id":"w07","name":"Weihnachten Geschenkset","bar":0,"pp":0},{"id":"w08","name":"Weihnachts-Probierset","bar":0,"pp":0},{"id":"w09","name":"Weihnachtstasse","bar":0,"pp":0},{"id":"w10","name":"Weihnachtskarte","bar":0,"pp":0},{"id":"w11","name":"Weihnachtskugeln","bar":0,"pp":0},{"id":"w12","name":"Weihnachtsauto (nostalgisch)","bar":0,"pp":0},{"id":"w13","name":"Stauder Tassenlikör Eierlikör","bar":0,"pp":0},{"id":"w14","name":"Sensorik Weihnachten","bar":0,"pp":0},{"id":"w15","name":"Stauders Tassenlikör weiß","bar":0,"pp":0},{"id":"w16","name":"Nikolausbock","bar":0,"pp":0},{"id":"w17","name":"Salz & Pfeffer Set","bar":0,"pp":0}],"updated":1796134051843}</script>
 <script>
 {
 const TPL='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
@@ -186,7 +186,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S;
 try{S=JSON.parse($('state').textContent)}catch(e){S={items:[],updated:0}}
-try{const l=JSON.parse(localStorage.getItem(KEY));if(l&&l.updated>S.updated)S=l}catch(e){}
+try{const l=JSON.parse(localStorage.getItem(KEY));if(l&&l.updated>S.updated&&!l.sample)S=l}catch(e){}
 let art=null,timer=null,lastSync=S.updated,tab='erf';
 try{const t=localStorage.getItem(KEY+'-tab');if(t==='erg'||t==='opt')tab=t}catch(e){}
 
@@ -447,6 +447,7 @@ $('importOk').addEventListener('click',()=>{
 /* ---------- Version & Updates ---------- */
 const APP_VERSION=document.querySelector('meta[name="app-version"]').content;
 const CHANGELOG=[
+ ["1.6.1","01.12.2026",["Artikelliste des Weihnachtsbasars fest eingetragen (17 Artikel)"]],
  ["1.6.0","01.12.2026",["Stauder-Logo in der App, im PDF und als App-Icon"]],
  ["1.5.0","01.12.2026",["Versionsnummern, „Was ist neu?“ und Hinweis bei neuen Updates","Als App auf dem Home-Bildschirm installierbar, funktioniert offline"]],
  ["1.4.1","01.12.2026",["Artikel mit Verkäufen werden erst nach Rückfrage gelöscht","Leerer Name stellt den alten Namen wieder her"]],
