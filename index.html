@@ -125,9 +125,11 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
   <div class="acts"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn danger" id="resetOk" type="button">Zurücksetzen</button></div></div>
 </div>
 <div class="modal" id="mExport" role="dialog" aria-modal="true" aria-labelledby="eT">
-  <div class="box"><h2 id="eT">Export</h2><p>CSV mit Semikolon – öffnet direkt in Excel.</p>
-  <textarea id="csv" readonly style="height:150px"></textarea>
-  <div class="acts"><button class="btn" type="button" data-close>Schließen</button><button class="btn" id="copyBtn" type="button">Kopieren</button><button class="btn on" id="dlBtn" type="button" hidden>Herunterladen</button></div></div>
+  <div class="box"><h2 id="eT">Export</h2><p>Als PDF zum Ausdrucken oder Weiterschicken, als CSV für Excel (mit Semikolon).</p>
+  <div class="acts" style="justify-content:flex-start;margin-bottom:12px"><button class="btn on" id="pdfBtn" type="button">PDF herunterladen</button><button class="btn" id="dlBtn" type="button">CSV herunterladen</button></div>
+  <textarea id="csv" readonly style="height:130px" aria-label="CSV-Inhalt"></textarea>
+  <div class="msg" id="xMsg"></div>
+  <div class="acts"><button class="btn" type="button" data-close>Schließen</button><button class="btn" id="copyBtn" type="button">CSV kopieren</button></div></div>
 </div>
 <div class="modal" id="mImport" role="dialog" aria-modal="true" aria-labelledby="iT">
   <div class="box"><h2 id="iT">Artikel importieren</h2>
@@ -255,15 +257,63 @@ function csv(){
   r.push([q('Summe'),b,p,b+p].join(';'));return r.join('\n');
 }
 let dl=null;
-$('exportBtn').addEventListener('click',()=>{$('csv').value=csv();open('mExport')});
+$('exportBtn').addEventListener('click',()=>{$('csv').value=csv();xMsg('');open('mExport')});
 $('copyBtn').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($('csv').value);$('copyBtn').textContent='Kopiert ✓'}
   catch(e){$('csv').select();$('copyBtn').textContent='Markiert – jetzt kopieren'}
-  setTimeout(()=>$('copyBtn').textContent='Kopieren',2000);
+  setTimeout(()=>$('copyBtn').textContent='CSV kopieren',2000);
 });
-$('dlBtn').addEventListener('click',async()=>{
-  if(!dl)return;
-  try{await dl.save({filename:`verkaeufe-${new Date().toISOString().slice(0,10)}.csv`,data:'﻿'+$('csv').value})}catch(e){}
+const stamp=()=>new Date().toISOString().slice(0,10);
+const xMsg=(t,err)=>{$('xMsg').className='msg'+(err?' err':'');$('xMsg').textContent=t};
+async function saveFile(name,data,mime){
+  if(dl){
+    try{await dl.save({filename:name,data});xMsg('„'+name+'“ gespeichert.')}
+    catch(e){if(e&&e.code!=='declined')xMsg('Speichern nicht möglich: '+(e.message||e.code),true)}
+    return;
+  }
+  const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:mime}));
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);xMsg('„'+name+'“ heruntergeladen.');
+}
+$('dlBtn').addEventListener('click',()=>saveFile(`verkaeufe-${stamp()}.csv`,'﻿'+csv(),'text/csv'));
+let PD=null;
+const loadPDF=()=>PD||(PD=new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>res(window.jspdf);sc.onerror=()=>{PD=null;rej(new Error('PDF-Erzeugung konnte nicht geladen werden (Internet nötig).'))};document.head.appendChild(sc)}));
+function buildPDF(jsPDF){
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const L=18,R=192,cB=130,cP=160,cG=R,lh=7.5,now=new Date();
+  let b=0,p=0;for(const i of S.items){b+=i.bar;p+=i.pp}
+  let y=22;
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Verkaufszähler – Ergebnis',L,y);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(100);
+  y+=6;doc.text('Stand: '+now.toLocaleDateString('de-DE')+', '+now.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr',L,y);
+  y+=8;
+  const box=(x,lab,val)=>{doc.setDrawColor(210);doc.setLineWidth(.3);doc.roundedRect(x,y,54,18,2,2);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100);doc.text(lab,x+4,y+6);doc.setFontSize(16);doc.setFont('helvetica','bold');doc.setTextColor(0);doc.text(String(val),x+4,y+14)};
+  box(L,'Bar',b);box(L+60,'PayPal',p);box(L+120,'Gesamt',b+p);
+  y+=30;
+  const head=()=>{doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(90);
+    doc.text('Artikel',L,y);doc.text('Bar',cB,y,{align:'right'});doc.text('PayPal',cP,y,{align:'right'});doc.text('Gesamt',cG,y,{align:'right'});
+    doc.setDrawColor(0);doc.setLineWidth(.4);doc.line(L,y+2.5,R,y+2.5);doc.setFont('helvetica','normal');doc.setTextColor(0);doc.setFontSize(11);y+=lh+1};
+  head();
+  for(const i of S.items){
+    const lines=doc.splitTextToSize(i.name,cB-L-22),h=lh+(lines.length-1)*5;
+    if(y+h>278){doc.addPage();y=20;head()}
+    doc.setFont('helvetica','normal');doc.text(lines,L,y);doc.text(String(i.bar),cB,y,{align:'right'});doc.text(String(i.pp),cP,y,{align:'right'});
+    doc.setFont('helvetica','bold');doc.text(String(i.bar+i.pp),cG,y,{align:'right'});
+    doc.setDrawColor(225);doc.setLineWidth(.2);doc.line(L,y+h-lh+2.8,R,y+h-lh+2.8);
+    y+=h;
+  }
+  if(y+lh>284){doc.addPage();y=20}
+  doc.setDrawColor(0);doc.setLineWidth(.6);doc.line(L,y-4.2,R,y-4.2);
+  doc.setFont('helvetica','bold');doc.text('Summe',L,y+1);doc.text(String(b),cB,y+1,{align:'right'});doc.text(String(p),cP,y+1,{align:'right'});doc.text(String(b+p),cG,y+1,{align:'right'});
+  const n=doc.getNumberOfPages();
+  for(let k=1;k<=n;k++){doc.setPage(k);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(140);doc.text(`Seite ${k} von ${n}`,R,290,{align:'right'})}
+  return doc;
+}
+$('pdfBtn').addEventListener('click',async()=>{
+  const btn=$('pdfBtn');btn.disabled=true;xMsg('PDF wird erstellt …');
+  try{const {jsPDF}=await loadPDF();await saveFile(`verkaeufe-${stamp()}.pdf`,buildPDF(jsPDF).output('blob'),'application/pdf')}
+  catch(e){xMsg('PDF konnte nicht erstellt werden: '+(e.message||e),true)}
+  btn.disabled=false;
 });
 
 /* ---------- Import ---------- */
@@ -346,7 +396,7 @@ $('importOk').addEventListener('click',()=>{
 setTab(tab);
 if(window.claude&&claude.use){
   claude.use('artifact').then(a=>{art=a;setStatus();if(art&&S.updated>lastSync)timer=setTimeout(sync,4000)}).catch(()=>{});
-  claude.use('downloads').then(d=>{dl=d;$('dlBtn').hidden=!d}).catch(()=>{});
+  claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
 }
 }
 </script>
