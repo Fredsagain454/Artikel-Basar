@@ -34,7 +34,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pp);outline-off
 .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn.danger{background:var(--warn);border-color:var(--warn);color:#fff}
 .list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:8px;align-items:center;padding:8px 8px 8px 14px;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 128px 128px;gap:8px;align-items:center;padding:8px 8px 8px 14px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .row b{font-size:17px;font-weight:600;overflow-wrap:anywhere}
 .tap{min-height:58px;border:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;transition:transform .08s}
@@ -42,8 +42,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pp);outline-off
 .tap small{font-size:12px;font-weight:600}
 .tap strong{font-size:24px;font-weight:800}
 .tap.b{background:var(--barbg);color:var(--bar)}.tap.p{background:var(--ppbg);color:var(--pp)}
-.head{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:8px;padding:0 8px 6px 14px;font-size:13px;color:var(--mute)}
-.head span{text-align:center}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 128px 128px;gap:8px;padding:0 8px 6px 14px;font-size:13px;color:var(--mute)}
+.head span{text-align:center;padding-left:38px}
+.grp{display:flex;gap:4px}.grp .tap{flex:1}
+.minus{width:34px;flex:none;min-height:58px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--mute);font-size:22px;line-height:1;cursor:pointer}
+.minus:disabled{opacity:.35;cursor:default}
+.minus:active:not(:disabled){transform:scale(.95)}
 .erow{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 44px;gap:6px;align-items:center;padding:8px;border-top:1px solid var(--line)}
 .erow:first-child{border-top:0}
 .erow input,.addf input{min-height:44px;border:1px solid var(--line);border-radius:9px;padding:0 10px;background:var(--bg);font-size:16px;width:100%}
@@ -76,7 +80,7 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
 .modes{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px}.modes label{display:flex;gap:6px;align-items:center;min-height:44px}
 .msg{font-size:14px;margin:0 0 8px}.msg.err{color:var(--warn)}
 .prev{font-size:14px;color:var(--mute);margin:0 0 10px;max-height:120px;overflow:auto}
-@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 80px 80px}.erow{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
+@media(max-width:400px){.row,.head{grid-template-columns:minmax(0,1fr) 112px 112px}.row{gap:6px;padding-left:10px}.minus{width:30px}.head span{padding-left:34px}.erow{grid-template-columns:minmax(0,1fr) 54px 54px 40px}}
 @media(prefers-reduced-motion:reduce){.tap{transition:none}}
 </style>
 </head>
@@ -187,8 +191,10 @@ function render(){
       +`<form class="addf" id="addForm"><input id="nName" aria-label="Neuer Artikel" placeholder="Neuer Artikel" required><button class="btn on" type="submit">Hinzufügen</button></form>`;
   }else{
     h=I.length?I.map(i=>`<div class="row"><b>${esc(i.name)}</b>
-      <button class="tap b" type="button" data-add="${esc(i.id)}" data-k="bar" aria-label="${esc(i.name)} bar plus 1"><small>Bar</small><strong>${i.bar}</strong></button>
-      <button class="tap p" type="button" data-add="${esc(i.id)}" data-k="pp" aria-label="${esc(i.name)} PayPal plus 1"><small>PayPal</small><strong>${i.pp}</strong></button></div>`).join('')
+      <div class="grp"><button class="minus" type="button" data-sub="${esc(i.id)}" data-k="bar" ${i.bar?'':'disabled'} aria-label="${esc(i.name)} bar minus 1">−</button>
+      <button class="tap b" type="button" data-add="${esc(i.id)}" data-k="bar" aria-label="${esc(i.name)} bar plus 1"><small>Bar</small><strong>${i.bar}</strong></button></div>
+      <div class="grp"><button class="minus" type="button" data-sub="${esc(i.id)}" data-k="pp" ${i.pp?'':'disabled'} aria-label="${esc(i.name)} PayPal minus 1">−</button>
+      <button class="tap p" type="button" data-add="${esc(i.id)}" data-k="pp" aria-label="${esc(i.name)} PayPal plus 1"><small>PayPal</small><strong>${i.pp}</strong></button></div></div>`).join('')
       :'<div class="empty">Noch keine Artikel – über „Artikel bearbeiten“ oder „Import“ anlegen.</div>';
   }
   $('list').innerHTML=h;
@@ -212,8 +218,9 @@ function change(id,k,d,log=true){
 $('tErf').addEventListener('click',()=>setTab('erf'));
 $('tErg').addEventListener('click',()=>setTab('erg'));
 $('list').addEventListener('click',e=>{
-  const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]');
+  const a=e.target.closest('[data-add]'),m=e.target.closest('[data-sub]'),d=e.target.closest('[data-del]');
   if(a){change(a.dataset.add,a.dataset.k,1);try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}}
+  else if(m)change(m.dataset.sub,m.dataset.k,-1);
   else if(d){S.items=S.items.filter(x=>x.id!==d.dataset.del);S.log=S.log.filter(x=>x.id!==d.dataset.del);S.sample=false;save();render()}
 });
 $('list').addEventListener('change',e=>{

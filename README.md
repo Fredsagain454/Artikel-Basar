@@ -3,7 +3,7 @@
 Schlanke Web-App zum Zählen verkaufter Artikel, getrennt nach **Bar** und **PayPal**.
 
 ## Reiter
-- **Erfassen** – pro Artikel eine Zeile mit zwei Tasten: Bar +1 und PayPal +1. Vertippt? „Rückgängig“ unten.
+- **Erfassen** – pro Artikel eine Zeile mit zwei Tasten: Bar +1 und PayPal +1. Vertippt? Die „−“-Taste neben jeder Zähltaste zieht 1 ab, „Rückgängig“ unten macht die letzte Buchung rückgängig.
 - **Ergebnis** – Tabelle mit Bar, PayPal und Gesamt pro Artikel plus Summen, Export als CSV und Zurücksetzen.
 
 ## Artikel
