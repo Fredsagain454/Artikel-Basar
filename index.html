@@ -129,6 +129,10 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
   <div class="box"><h2 id="rT">Alle Zähler auf 0 setzen?</h2><p>Die Artikel bleiben erhalten. Tipp: vorher exportieren.</p>
   <div class="acts"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn danger" id="resetOk" type="button">Zurücksetzen</button></div></div>
 </div>
+<div class="modal" id="mDel" role="dialog" aria-modal="true" aria-labelledby="dT">
+  <div class="box"><h2 id="dT">Artikel löschen?</h2><p id="dP"></p>
+  <div class="acts"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn danger" id="delOk" type="button">Löschen</button></div></div>
+</div>
 <div class="modal" id="mExport" role="dialog" aria-modal="true" aria-labelledby="eT">
   <div class="box"><h2 id="eT">Export</h2><p>Als PDF zum Ausdrucken oder Weiterschicken, als CSV für Excel (mit Semikolon).</p>
   <div class="acts" style="justify-content:flex-start;margin-bottom:12px"><button class="btn on" id="pdfBtn" type="button">PDF herunterladen</button><button class="btn" id="dlBtn" type="button">CSV herunterladen</button></div>
@@ -143,10 +147,10 @@ textarea{width:100%;height:90px;font:13px/1.4 ui-monospace,monospace;border:1px 
     <input type="file" id="file" accept=".xlsx,.xls,.ods,.csv,.txt"></label>
   <textarea id="paste" placeholder="… oder Zellen aus Excel kopieren und hier einfügen"></textarea>
   <div class="msg" id="iMsg"></div><div class="prev" id="prev"></div>
-  <div class="modes"><label><input type="radio" name="mode" value="add" checked> Hinzufügen</label><label><input type="radio" name="mode" value="replace"> Alle ersetzen</label></div>
+  <div class="modes"><label><input type="radio" name="mode" value="add" checked> Hinzufügen</label><label><input type="radio" name="mode" value="replace"> Alle ersetzen (bisherige Zähler werden gelöscht)</label></div>
   <div class="acts"><button class="btn" type="button" data-close>Abbrechen</button><button class="btn on" id="importOk" type="button" disabled>Importieren</button></div></div>
 </div>
-<script id="state" type="application/json">{"items":[{"id":"a1","name":"Kaffee","bar":0,"pp":0},{"id":"a2","name":"Kuchen","bar":0,"pp":0},{"id":"a3","name":"Getränk","bar":0,"pp":0}],"log":[],"updated":0,"sample":true}</script>
+<script id="state" type="application/json">{"items":[{"id":"a1","name":"Kaffee","bar":0,"pp":0},{"id":"a2","name":"Kuchen","bar":0,"pp":0},{"id":"a3","name":"Getränk","bar":0,"pp":0}],"updated":0,"sample":true}</script>
 <script>
 {
 const TPL='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
@@ -154,12 +158,13 @@ const KEY='verkaufszaehler-v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S;
-try{S=JSON.parse($('state').textContent)}catch(e){S={items:[],log:[],updated:0}}
+try{S=JSON.parse($('state').textContent)}catch(e){S={items:[],updated:0}}
 try{const l=JSON.parse(localStorage.getItem(KEY));if(l&&l.updated>S.updated)S=l}catch(e){}
 let art=null,timer=null,lastSync=S.updated,tab='erf';
 try{const t=localStorage.getItem(KEY+'-tab');if(t==='erg'||t==='opt')tab=t}catch(e){}
 
 /* ---------- Speichern ---------- */
+const totals=()=>S.items.reduce((t,i)=>(t.b+=i.bar,t.p+=i.pp,t),{b:0,p:0});
 function setStatus(){$('status').textContent=art?(S.updated>lastSync?'speichert …':'gespeichert'):'gespeichert im Browser'}
 function save(){
   S.updated=Date.now();
@@ -194,10 +199,9 @@ function render(){
       <div class="grp"><button class="minus" type="button" data-sub="${esc(i.id)}" data-k="pp" ${i.pp?'':'disabled'} aria-label="${esc(i.name)} PayPal minus 1">−</button>
       <button class="tap p" type="button" data-add="${esc(i.id)}" data-k="pp" aria-label="${esc(i.name)} PayPal plus 1"><strong>${i.pp}</strong></button></div></div>`).join('')
       :'<div class="empty">Noch keine Artikel – unter „Optionen“ anlegen oder importieren.</div>';
-  let b=0,p=0;for(const i of I){b+=i.bar;p+=i.pp}
+  const {b,p}=totals();
   $('kBar').textContent=$('fBar').textContent=b;$('kPp').textContent=$('fPp').textContent=p;$('kAll').textContent=$('fAll').textContent=b+p;
   $('res').innerHTML=I.length?I.map(i=>`<tr><td>${esc(i.name)}</td><td>${i.bar}</td><td>${i.pp}</td><td><b>${i.bar+i.pp}</b></td></tr>`).join(''):'<tr><td colspan="4" style="text-align:center;color:var(--mute)">Noch keine Artikel</td></tr>';
-  setStatus();
 }
 function renderEdit(){
   $('elist').innerHTML=S.items.map(i=>`<div class="erow">
@@ -207,11 +211,9 @@ function renderEdit(){
       <button class="x" type="button" data-del="${esc(i.id)}" aria-label="${esc(i.name)} löschen">×</button></div>`).join('')
     +`<form class="addf" id="addForm"><input id="nName" aria-label="Neuer Artikel" placeholder="Neuer Artikel" required><button class="btn on" type="submit">Hinzufügen</button></form>`;
 }
-function change(id,k,d,log=true){
+function change(id,k,d){
   const it=S.items.find(x=>x.id===id);if(!it||it[k]+d<0)return;
-  it[k]+=d;
-  if(log){S.log.push({id,k,d});if(S.log.length>100)S.log.shift()}
-  save();render();
+  it[k]+=d;save();render();
 }
 
 /* ---------- Bedienung ---------- */
@@ -225,13 +227,19 @@ $('list').addEventListener('click',e=>{
 });
 $('elist').addEventListener('click',e=>{
   const d=e.target.closest('[data-del]');
-  if(d){S.items=S.items.filter(x=>x.id!==d.dataset.del);S.log=S.log.filter(x=>x.id!==d.dataset.del);S.sample=false;save();renderEdit();render()}
+  if(!d)return;
+  const it=S.items.find(x=>x.id===d.dataset.del);if(!it)return;
+  if(it.bar+it.pp){delId=it.id;$('dT').textContent=`„${it.name}“ löschen?`;$('dP').textContent=`Damit gehen ${it.bar} Bar- und ${it.pp} PayPal-Verkäufe verloren.`;open('mDel')}
+  else remove(it.id);
 });
+let delId=null;
+function remove(id){S.items=S.items.filter(x=>x.id!==id);S.sample=false;save();renderEdit();render()}
+$('delOk').addEventListener('click',()=>{if(delId)remove(delId);delId=null;close()});
 $('elist').addEventListener('change',e=>{
   const f=e.target.dataset.f;if(!f)return;
   const it=S.items.find(x=>x.id===e.target.dataset.id);if(!it)return;
-  if(f==='name')it.name=e.target.value.trim()||it.name;
-  else{const n=Math.max(0,Math.round(+e.target.value||0));it[f]=n;e.target.value=n;S.log=S.log.filter(x=>x.id!==it.id)}
+  if(f==='name'){it.name=e.target.value.trim()||it.name;e.target.value=it.name}
+  else{const n=Math.max(0,Math.round(+e.target.value||0));it[f]=n;e.target.value=n}
   S.sample=false;save();render();
 });
 $('elist').addEventListener('submit',e=>{
@@ -246,13 +254,13 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)close()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 $('resetBtn').addEventListener('click',()=>open('mReset'));
-$('resetOk').addEventListener('click',()=>{S.items.forEach(i=>{i.bar=0;i.pp=0});S.log=[];save();render();close()});
+$('resetOk').addEventListener('click',()=>{S.items.forEach(i=>{i.bar=0;i.pp=0});save();render();close()});
 
 /* ---------- Export ---------- */
 function csv(){
   const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
-  const r=['Artikel;Bar;PayPal;Gesamt'];let b=0,p=0;
-  for(const i of S.items){r.push([q(i.name),i.bar,i.pp,i.bar+i.pp].join(';'));b+=i.bar;p+=i.pp}
+  const r=['Artikel;Bar;PayPal;Gesamt'],{b,p}=totals();
+  for(const i of S.items)r.push([q(i.name),i.bar,i.pp,i.bar+i.pp].join(';'));
   r.push([q('Summe'),b,p,b+p].join(';'));return r.join('\n');
 }
 let dl=null;
@@ -274,13 +282,20 @@ async function saveFile(name,data,mime){
   const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),5000);xMsg('„'+name+'“ heruntergeladen.');
 }
-$('dlBtn').addEventListener('click',()=>saveFile(`verkaeufe-${stamp()}.csv`,'﻿'+csv(),'text/csv'));
-let PD=null;
-const loadPDF=()=>PD||(PD=new Promise((res,rej)=>{if(window.jspdf)return res(window.jspdf);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=()=>res(window.jspdf);sc.onerror=()=>{PD=null;rej(new Error('PDF-Erzeugung konnte nicht geladen werden (Internet nötig).'))};document.head.appendChild(sc)}));
+$('dlBtn').addEventListener('click',()=>saveFile(`verkaeufe-${stamp()}.csv`,'\ufeff'+csv(),'text/csv'));
+const libs={};
+const loadLib=(url,glob,what)=>libs[url]||(libs[url]=new Promise((res,rej)=>{
+  if(window[glob])return res(window[glob]);
+  const sc=document.createElement('script');sc.src=url;
+  sc.onload=()=>window[glob]?res(window[glob]):sc.onerror();
+  sc.onerror=()=>{delete libs[url];sc.remove();rej(new Error(what+' konnte nicht geladen werden (Internet nötig).'))};
+  document.head.appendChild(sc);
+}));
+const loadPDF=()=>loadLib('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','jspdf','PDF-Erzeugung');
 function buildPDF(jsPDF){
   const doc=new jsPDF({unit:'mm',format:'a4'});
   const L=18,R=192,cB=130,cP=160,cG=R,lh=7.5,now=new Date();
-  let b=0,p=0;for(const i of S.items){b+=i.bar;p+=i.pp}
+  const {b,p}=totals();
   let y=22;
   doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Verkaufszähler – Ergebnis',L,y);
   doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(100);
@@ -316,8 +331,8 @@ $('pdfBtn').addEventListener('click',async()=>{
 });
 
 /* ---------- Import ---------- */
-let rows=null,XL=null;
-const loadXLSX=()=>XL||(XL=new Promise((res,rej)=>{if(window.XLSX)return res(window.XLSX);const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>{XL=null;rej(new Error('Excel-Leser konnte nicht geladen werden (Internet nötig).'))};document.head.appendChild(sc)}));
+let rows=null;
+const loadXLSX=()=>loadLib('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js','XLSX','Excel-Leser');
 const num=v=>{const n=typeof v==='number'?v:parseFloat(String(v??'').replace(/\s/g,''));return isFinite(n)?n:NaN};
 function textRows(t){
   const lines=t.replace(/\r/g,'').split('\n').filter(l=>l.trim());
@@ -383,7 +398,7 @@ $('importOk').addEventListener('click',()=>{
   if(!rows)return;
   const replace=document.querySelector('input[name=mode]:checked').value==='replace';
   const mk=(r,i)=>({id:'i'+Date.now().toString(36)+i,name:r.name,bar:r.bar||0,pp:r.pp||0});
-  if(replace){S.items=rows.map(mk);S.log=[]}
+  if(replace)S.items=rows.map(mk);
   else rows.forEach((r,i)=>{
     const ex=S.items.find(x=>x.name.toLowerCase()===r.name.toLowerCase());
     if(ex){if(r.counts){ex.bar=r.bar;ex.pp=r.pp}}else S.items.push(mk(r,i));
@@ -391,7 +406,7 @@ $('importOk').addEventListener('click',()=>{
   S.sample=false;save();close();renderEdit();render();
 });
 
-setTab(tab);
+setTab(tab);setStatus();
 if(window.claude&&claude.use){
   claude.use('artifact').then(a=>{art=a;setStatus();if(art&&S.updated>lastSync)timer=setTimeout(sync,4000)}).catch(()=>{});
   claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
